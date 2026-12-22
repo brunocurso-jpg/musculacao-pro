@@ -28,6 +28,9 @@ import { isOn } from '../lib/modules.js'
 export default function Library() {
   const nav = useNavigate()
   const S = useStore(s => s.S)
+  const config = useStore(s => s.config)
+  const user = useStore(s => s.user)
+  const canEditLibrary = !config?.anamnesis_capture || !!user?.admin || !!(config?.trainers?.roles?.freeTrainer || config?.trainers?.roles?.staff?.length)
   // The server's community library (views/Community.jsx), where it has one.
   const community = useStore(s => libraryOn(s.config, s.user)) && isOn(S, 'community')
   const [q, setQ] = useState('')
@@ -92,8 +95,8 @@ export default function Library() {
       {/* "Not at my gym" (#923): this machine off the active gym's list, with Undo. */}
       {profile && !showAll && <NotHereButton profile={profile} ex={e} />}
       {/* a quiet trailing button (P7): the accent stays on the one action of the screen */}
-      <button type="button" className="iconbtn lib-add" aria-label={t('Add “{0}” to my plan', said(exerciseNameText(e)))} title={t('Add to my plan')}
-        onClick={() => addToRoutineSheet(e)}><Icon name="plus" /></button>
+      {canEditLibrary && <button type="button" className="iconbtn lib-add" aria-label={t('Add “{0}” to my plan', said(exerciseNameText(e)))} title={t('Add to my plan')}
+        onClick={() => addToRoutineSheet(e)}><Icon name="plus" /></button>}
     </div>
   }
 
@@ -139,10 +142,10 @@ export default function Library() {
         onClick={() => { setBp(bp === b ? '' : b); setShown(40) }}>{capFirst(t(b))}{bp === b && <Icon name="xmark" />}</button>)}
     </div>
     <div className={'list' + (S.exerciseView === 'cards' ? ' ex-grid' : '')}>
-      <div className="item ex-new" data-tour="lib-new" {...tappable(() => customExSheet(null, ex => exerciseDetailSheet(ex), q.trim()))}>
+      {canEditLibrary && <div className="item ex-new" data-tour="lib-new" {...tappable(() => customExSheet(null, ex => exerciseDetailSheet(ex), q.trim()))}>
         <div className="thumb thumb-x"><Icon name="plusCircle" /></div>
         <div className="grow"><div className="tt">{t('Create your own exercise')}</div><div className="ss">{t('name + body part, and a photo or video if you like')}</div></div><Icon name="plus" className="chev" />
-      </div>
+      </div>}
       {f.slice(0, shown).map(row)}
       {f.length === 0 && !similar.length && <div className="empty"><div className="ico"><Icon name="magnifier" /></div>{t('No match')}</div>}
       {f.length <= shown && <GymHiddenLine count={gymHidden} profile={profile} onShowAll={() => setShowAll(true)} />}
