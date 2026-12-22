@@ -154,7 +154,9 @@ const MAX_BODY = 5 * 1024 * 1024;
 const SECURE = /^https:/i.test(ORIGIN) ? ' Secure;' : '';
 
 fs.mkdirSync(DATA, { recursive: true });
-await initSupabaseSync({ dataDir: DATA });
+initSupabaseSync({ dataDir: DATA })
+  .then(ok => { if (ok) db = loadDb(); })
+  .catch(err => console.error('supabase-sync boot error:', err.message));
 setAtomicWriteHook(mirrorWriteToSupabase);
 /* The secrets are locked down file by file rather than by sealing the whole directory.
  *
