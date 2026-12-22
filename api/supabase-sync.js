@@ -20,30 +20,37 @@ function docKeyFor(file) {
 export async function initSupabaseSync({ dataDir, connectionString = process.env.DATABASE_URL || '' } = {}) {
   if (!connectionString) return false;
   rootDir = path.resolve(dataDir);
-  pool = new Pool({
-    connectionString,
-    ssl: connectionString.includes('localhost') || connectionString.includes('127.0.0.1')
-      ? false
-      : { rejectUnauthorized: false }
-  });
+  try {
+    pool = new Pool({
+      connectionString,
+      connectionTimeoutMillis: 8000,
+      ssl: connectionString.includes('localhost') || connectionString.includes('127.0.0.1')
+        ? false
+        : { rejectUnauthorized: false }
+    });
 
-  await pool.query(`
-    CREATE TABLE IF NOT EXISTS opengym_docs (
-      key TEXT PRIMARY KEY,
-      value TEXT NOT NULL,
-      updated_at TIMESTAMPTZ DEFAULT NOW()
-    )
-  `);
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS opengym_docs (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL,
+        updated_at TIMESTAMPTZ DEFAULT NOW()
+      )
+    `);
 
-  const { rows } = await pool.query('SELECT key, value FROM opengym_docs');
-  for (const row of rows) {
-    if (!row.key || row.key.includes('..')) continue;
-    const target = path.join(rootDir, row.key);
-    fs.mkdirSync(path.dirname(target), { recursive: true });
-    fs.writeFileSync(target, row.value, 'utf8');
+    const { rows } = await pool.query('SELECT key, value FROM opengym_docs');
+    for (const row of rows) {
+      if (!row.key || row.key.includes('..')) continue;
+      const target = path.join(rootDir, row.key);
+      fs.mkdirSync(path.dirname(target), { recursive: true });
+      fs.writeFileSync(target, row.value, 'utf8');
+    }
+    console.log(`supabase-sync: hydrated ${rows.length} document(s) into ${rootDir}`);
+    return true;
+  } catch (err) {
+    console.error('supabase-sync init failed (falling back to local disk):', err.message);
+    if (pool) { await pool.end().catch(() => {}); pool = null; }
+    return false;
   }
-  console.log(`supabase-sync: hydrated ${rows.length} document(s) into ${rootDir}`);
-  return true;
 }
 
 export function mirrorWriteToSupabase(file, content) {
