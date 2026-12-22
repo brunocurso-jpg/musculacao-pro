@@ -10,6 +10,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+let writeHook = null;
+export function setAtomicWriteHook(fn) { writeHook = typeof fn === 'function' ? fn : null; }
+
 /** fsync of a directory, so a rename inside it is on disk. Best effort: some filesystems refuse. */
 export function syncDir(dir) {
   let fd = null;
@@ -35,4 +38,5 @@ export function atomicWrite(file, content, mode) {
   if (mode != null) { try { fs.chmodSync(tmp, mode); } catch { /* a host filesystem that refuses chmod */ } }
   fs.renameSync(tmp, file);
   syncDir(path.dirname(file));
+  if (writeHook) { try { writeHook(file, content); } catch { /* ignore mirror hook errors */ } }
 }

@@ -40,7 +40,8 @@ import { installShutdown } from './shutdown.js';
 import { createMediaStore, mediaLimits, mediaConfig, MediaError, HASH_RE } from './media.js';
 import { effectiveRoutineId } from './queue.js';
 import { stampPut, highestStamp } from './sync-stamps.js';
-import { atomicWrite as durableWrite } from './durable.js';
+import { atomicWrite as durableWrite, setAtomicWriteHook } from './durable.js';
+import { initSupabaseSync, mirrorWriteToSupabase, closeSupabaseSync } from './supabase-sync.js';
 import { ipv6Groups, guardedLookup, pushEndpointError, MAX_PUSH_ENDPOINT, outboundLookup } from './net-guard.js';
 import { createIntegrations } from './integrations/index.js';
 import { integrationRoutes } from './integrations/routes.js';
@@ -153,6 +154,8 @@ const MAX_BODY = 5 * 1024 * 1024;
 const SECURE = /^https:/i.test(ORIGIN) ? ' Secure;' : '';
 
 fs.mkdirSync(DATA, { recursive: true });
+await initSupabaseSync({ dataDir: DATA });
+setAtomicWriteHook(mirrorWriteToSupabase);
 /* The secrets are locked down file by file rather than by sealing the whole directory.
  *
  * A blanket `chmod 0700` on DATA looks stronger and is worse: ./data is a host bind mount and
@@ -3919,5 +3922,6 @@ installShutdown({
   closers: [
     () => saveDb(),
     () => adminSocket?.close(),
+    () => closeSupabaseSync(),
   ],
 });
