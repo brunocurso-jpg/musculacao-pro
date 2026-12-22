@@ -1,0 +1,12 @@
+{
+  "name": "musculacao-pro",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "npm --prefix api install --omit=optional && npm --prefix frontend install && npm --prefix frontend run build",
+    "start": "node api/server.js"
+  },
+  "devDependencies": {
+    "js-yaml": "^4.1.0"
+  }
+}
