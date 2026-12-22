@@ -123,6 +123,29 @@ export function anamnesisRoutes({
       if (!user) return json(res, 401, { error: 'not signed in' });
       const latest = anamnesisStore.latestForUser(user.id);
       json(res, 200, { anamnesis: latest });
+    },
+
+    'DELETE /api/anamnesis/me': async (req, res) => {
+      const user = readSession(req);
+      if (!user) return json(res, 401, { error: 'not signed in' });
+      anamnesisStore.removeUser(user.id);
+      const cur = readStateStrict(user.id);
+      if (cur && typeof cur === 'object') {
+        const next = JSON.parse(JSON.stringify(cur));
+        const removedIds = new Set((next.routines || []).filter(r => String(r?.id || '').startsWith('ana_')).map(r => r.id));
+        next.routines = (next.routines || []).filter(r => !removedIds.has(r?.id));
+        if (next.week && typeof next.week === 'object') {
+          for (const d of Object.keys(next.week)) {
+            if (Array.isArray(next.week[d])) {
+              next.week[d] = next.week[d].filter(id => !removedIds.has(id));
+              if (!next.week[d].length) delete next.week[d];
+            }
+          }
+        }
+        next._ts = Date.now();
+        commitState(user.id, cur, next, { overRead: false, stamped: false });
+      }
+      json(res, 200, { ok: true });
     }
   };
 }

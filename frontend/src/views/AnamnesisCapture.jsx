@@ -5,6 +5,7 @@ import { useUI } from '../store/useUI.js'
 import {
   generateAnamnesisPlan,
   fetchMyAnamnesis,
+  deleteMyAnamnesis,
   fetchBillingCatalog,
   fetchBillingEntitlement,
   startMercadoPagoCheckout,
@@ -232,6 +233,27 @@ export default function AnamnesisCapture() {
                 <a className="btn tinted" href={exportDownloadUrl('pdf')} target="_blank" rel="noopener">Baixar PDF (.pdf)</a>
               </>
             )}
+            <Button variant="ghost" style={{ color: 'var(--red, #ef4444)' }} onClick={async () => {
+              try {
+                await deleteMyAnamnesis()
+                useStore.getState().update(s => {
+                  const removed = new Set((s.routines || []).filter(r => String(r?.id || '').startsWith('ana_')).map(r => r.id))
+                  s.routines = (s.routines || []).filter(r => !removed.has(r?.id))
+                  if (s.week) {
+                    for (const d of Object.keys(s.week)) {
+                      if (Array.isArray(s.week[d])) {
+                        s.week[d] = s.week[d].filter(id => !removed.has(id))
+                        if (!s.week[d].length) delete s.week[d]
+                      }
+                    }
+                  }
+                })
+                setResult(null)
+                toast('Anamnese e treino excluídos.')
+              } catch (e) {
+                toast(e?.message || 'Erro ao excluir anamnese.')
+              }
+            }}>Excluir Anamnese e Treino</Button>
           </div>
 
           {!appUnlocked && (

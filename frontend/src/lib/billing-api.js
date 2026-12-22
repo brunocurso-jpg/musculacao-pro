@@ -27,6 +27,8 @@ export const generateAnamnesisPlan = payload =>
 
 export const fetchMyAnamnesis = () => api('/api/anamnesis/me')
 
+export const deleteMyAnamnesis = () => api('/api/anamnesis/me', { method: 'DELETE' })
+
 export const fetchBillingCatalog = () => api('/api/billing/catalog')
 
 export const fetchBillingEntitlement = () => api('/api/billing/entitlement')
